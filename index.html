@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkyFetch Weather Dashboard</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #e0f7fa; margin: 0; padding: 20px; }
+    h1 { text-align: center; }
+    #search-section { text-align: center; margin-bottom: 20px; }
+    input[type="text"] { padding: 10px; width: 200px; }
+    button { padding: 10px; margin-left: 5px; cursor: pointer; }
+    #recent-searches { margin-top: 20px; text-align: center; }
+    #recent-searches button { margin: 5px; }
+    #weather { max-width: 400px; margin: 0 auto; text-align: center; padding: 20px; background: #ffffffcc; border-radius: 10px; }
+    #weather img { vertical-align: middle; }
+  </style>
+</head>
+<body>
+  <h1>SkyFetch Weather Dashboard</h1>
+  <div id="search-section">
+    <input type="text" id="city-input" placeholder="Enter city">
+    <button id="search-btn">Search</button>
+  </div>
+
+  <div id="recent-searches"></div>
+
+  <div id="weather">
+    <h2 id="city-name"></h2>
+    <p id="temp"></p>
+    <p id="description"></p>
+    <img id="icon" src="" alt="">
+  </div>
+
+  <script>
+    const apiKey = 'YOUR_OPENWEATHERMAP_API_KEY'; // Replace with your API key
+
+    const cityInput = document.getElementById('city-input');
+    const searchBtn = document.getElementById('search-btn');
+    const recentContainer = document.getElementById('recent-searches');
+
+    const cityNameEl = document.getElementById('city-name');
+    const tempEl = document.getElementById('temp');
+    const descEl = document.getElementById('description');
+    const iconEl = document.getElementById('icon');
+
+    // Load last city from localStorage
+    window.addEventListener('DOMContentLoaded', () => {
+      const lastCity = localStorage.getItem('lastCity');
+      if (lastCity) fetchWeather(lastCity);
+      renderRecentSearches();
+    });
+
+    searchBtn.addEventListener('click', () => {
+      const city = cityInput.value.trim();
+      if (city) fetchWeather(city);
+    });
+
+    function fetchWeather(city) {
+      fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=${apiKey}`)
+        .then(res => {
+          if (!res.ok) throw new Error('City not found');
+          return res.json();
+        })
+        .then(data => {
+          displayWeather(data);
+          saveCity(city);
+        })
+        .catch(err => alert(err.message));
+    }
+
+    function displayWeather(data) {
+      cityNameEl.textContent = `${data.name}, ${data.sys.country}`;
+      tempEl.textContent = `Temperature: ${data.main.temp}°C`;
+      descEl.textContent = `Weather: ${data.weather[0].description}`;
+      iconEl.src = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
+    }
+
+    function saveCity(city) {
+      let searches = JSON.parse(localStorage.getItem('recentCities')) || [];
+      searches = searches.filter(c => c.toLowerCase() !== city.toLowerCase()); // Remove duplicates
+      searches.unshift(city); // Add to start
+      if (searches.length > 5) searches.pop(); // Keep only 5
+      localStorage.setItem('recentCities', JSON.stringify(searches));
+      localStorage.setItem('lastCity', city);
+      renderRecentSearches();
+    }
+
+    function renderRecentSearches() {
+      const searches = JSON.parse(localStorage.getItem('recentCities')) || [];
+      recentContainer.innerHTML = '';
+      searches.forEach(city => {
+        const btn = document.createElement('button');
+        btn.textContent = city;
+        btn.addEventListener('click', () => fetchWeather(city));
+        recentContainer.appendChild(btn);
+      });
+    }
+  </script>
+</body>
+</html>
